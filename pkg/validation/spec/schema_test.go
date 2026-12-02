@@ -16,6 +16,7 @@ package spec
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -233,6 +234,62 @@ func TestSchemaRoundtrip(t *testing.T) {
 	for _, tcase := range cases {
 		t.Run(tcase.Name, func(t *testing.T) {
 			require.NoError(t, tcase.RoundTripTest(&Schema{}))
+		})
+	}
+}
+
+func TestSchemaMarshalParity(t *testing.T) {
+	cases := []struct {
+		name string
+		in   any
+		want string
+	}{
+		{
+			name: "Schema/Type nil",
+			in:   Schema{SchemaProps: SchemaProps{Type: nil}},
+			want: `{}`,
+		},
+		{
+			name: "SchemaProps/Type single empty string",
+			in:   SchemaProps{Type: StringOrArray{""}},
+			want: `{"type":""}`,
+		},
+		{
+			name: "Schema/Default false",
+			in:   Schema{SchemaProps: SchemaProps{Default: false}},
+			want: `{"default":false}`,
+		},
+		{
+			name: "SchemaProps/Default nil",
+			in:   SchemaProps{Default: nil},
+			want: `{}`,
+		},
+		{
+			name: "SchemaProps/Default false",
+			in:   SchemaProps{Default: false},
+			want: `{"default":false}`,
+		},
+		{
+			name: "SchemaProps/Default zero int",
+			in:   SchemaProps{Default: 0},
+			want: `{"default":0}`,
+		},
+		{
+			name: "SchemaProps/Default empty string",
+			in:   SchemaProps{Default: ""},
+			want: `{"default":""}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			v1Bytes, err := json.Marshal(tc.in)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, string(v1Bytes), "encoding/json v1 mismatch")
+
+			v2Bytes, err := jsonv2.Marshal(tc.in, jsonv2.Deterministic(true))
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, string(v2Bytes), "encoding/json/v2 mismatch")
 		})
 	}
 }

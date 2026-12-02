@@ -39,11 +39,11 @@ func (m *MediaType) MarshalJSON() ([]byte, error) {
 
 func (e *MediaType) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		MediaTypeProps mediaTypePropsOmitZero `json:",embed"`
-		Extensions     spec.Extensions        `json:",embed"`
+		MediaTypeProps
+		Extensions spec.Extensions `json:",embed"`
 	}
 	x.Extensions = internal.SanitizeExtensions(e.Extensions)
-	x.MediaTypeProps = mediaTypePropsOmitZero(e.MediaTypeProps)
+	x.MediaTypeProps = e.MediaTypeProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 
@@ -68,18 +68,11 @@ func (m *MediaType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // MediaTypeProps a struct that allows you to specify content format, more at https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.0.md#mediaTypeObject
 type MediaTypeProps struct {
 	// Schema holds the schema defining the type used for the media type
-	Schema *spec.Schema `json:"schema,omitempty"`
+	Schema *spec.Schema `json:"schema,omitzero"`
 	// Example of the media type
 	Example interface{} `json:"example,omitempty"`
 	// Examples of the media type. Each example object should match the media type and specific schema if present
 	Examples map[string]*Example `json:"examples,omitempty"`
 	// A map between a property name and its encoding information. The key, being the property name, MUST exist in the schema as a property. The encoding object SHALL only apply to requestBody objects when the media type is multipart or application/x-www-form-urlencoded
-	Encoding map[string]*Encoding `json:"encoding,omitempty"`
-}
-
-type mediaTypePropsOmitZero struct {
-	Schema   *spec.Schema         `json:"schema,omitzero"`
-	Example  interface{}          `json:"example,omitempty"`
-	Examples map[string]*Example  `json:"examples,omitempty"`
 	Encoding map[string]*Encoding `json:"encoding,omitempty"`
 }

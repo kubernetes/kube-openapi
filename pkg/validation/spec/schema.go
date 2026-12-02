@@ -161,46 +161,6 @@ type SchemaProps struct {
 	Ref                  Ref               `json:"-"`
 	Schema               SchemaURL         `json:"-"`
 	Description          string            `json:"description,omitempty"`
-	Type                 StringOrArray     `json:"type,omitempty"`
-	Nullable             bool              `json:"nullable,omitempty"`
-	Format               string            `json:"format,omitempty"`
-	Title                string            `json:"title,omitempty"`
-	Default              interface{}       `json:"default,omitempty"`
-	Maximum              *float64          `json:"maximum,omitempty"`
-	ExclusiveMaximum     bool              `json:"exclusiveMaximum,omitempty"`
-	Minimum              *float64          `json:"minimum,omitempty"`
-	ExclusiveMinimum     bool              `json:"exclusiveMinimum,omitempty"`
-	MaxLength            *int64            `json:"maxLength,omitempty"`
-	MinLength            *int64            `json:"minLength,omitempty"`
-	Pattern              string            `json:"pattern,omitempty"`
-	MaxItems             *int64            `json:"maxItems,omitempty"`
-	MinItems             *int64            `json:"minItems,omitempty"`
-	UniqueItems          bool              `json:"uniqueItems,omitempty"`
-	MultipleOf           *float64          `json:"multipleOf,omitempty"`
-	Enum                 []interface{}     `json:"enum,omitempty"`
-	MaxProperties        *int64            `json:"maxProperties,omitempty"`
-	MinProperties        *int64            `json:"minProperties,omitempty"`
-	Required             []string          `json:"required,omitempty"`
-	Items                *SchemaOrArray    `json:"items,omitempty"`
-	AllOf                []Schema          `json:"allOf,omitempty"`
-	OneOf                []Schema          `json:"oneOf,omitempty"`
-	AnyOf                []Schema          `json:"anyOf,omitempty"`
-	Not                  *Schema           `json:"not,omitempty"`
-	Properties           map[string]Schema `json:"properties,omitempty"`
-	AdditionalProperties *SchemaOrBool     `json:"additionalProperties,omitempty"`
-	PatternProperties    map[string]Schema `json:"patternProperties,omitempty"`
-	Dependencies         Dependencies      `json:"dependencies,omitempty"`
-	AdditionalItems      *SchemaOrBool     `json:"additionalItems,omitempty"`
-	Definitions          Definitions       `json:"definitions,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type schemaPropsOmitZero struct {
-	ID                   string            `json:"id,omitempty"`
-	Ref                  Ref               `json:"-"`
-	Schema               SchemaURL         `json:"-"`
-	Description          string            `json:"description,omitempty"`
 	Type                 StringOrArray     `json:"type,omitzero"`
 	Nullable             bool              `json:"nullable,omitzero"`
 	Format               string            `json:"format,omitempty"`
@@ -236,15 +196,6 @@ type schemaPropsOmitZero struct {
 
 // SwaggerSchemaProps are additional properties supported by swagger schemas, but not JSON-schema (draft 4)
 type SwaggerSchemaProps struct {
-	Discriminator string                 `json:"discriminator,omitempty"`
-	ReadOnly      bool                   `json:"readOnly,omitempty"`
-	ExternalDocs  *ExternalDocumentation `json:"externalDocs,omitempty"`
-	Example       interface{}            `json:"example,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type swaggerSchemaPropsOmitZero struct {
 	Discriminator string                 `json:"discriminator,omitempty"`
 	ReadOnly      bool                   `json:"readOnly,omitzero"`
 	ExternalDocs  *ExternalDocumentation `json:"externalDocs,omitzero"`
@@ -487,11 +438,11 @@ func (s Schema) MarshalJSON() ([]byte, error) {
 func (s Schema) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type ArbitraryKeys map[string]interface{}
 	var x struct {
-		ArbitraryKeys      ArbitraryKeys              `json:",embed"`
-		SchemaProps        schemaPropsOmitZero        `json:",embed"`
-		SwaggerSchemaProps swaggerSchemaPropsOmitZero `json:",embed"`
-		Schema             string                     `json:"$schema,omitempty"`
-		Ref                string                     `json:"$ref,omitempty"`
+		ArbitraryKeys ArbitraryKeys `json:",embed"`
+		SchemaProps
+		SwaggerSchemaProps
+		Schema string `json:"$schema,omitempty"`
+		Ref    string `json:"$ref,omitempty"`
 	}
 	if len(s.Extensions) > 0 || len(s.ExtraProps) > 0 {
 		x.ArbitraryKeys = make(map[string]any, len(s.Extensions)+len(s.ExtraProps))
@@ -504,8 +455,8 @@ func (s Schema) MarshalJSONTo(enc *jsontext.Encoder) error {
 			x.ArbitraryKeys[k] = v
 		}
 	}
-	x.SchemaProps = schemaPropsOmitZero(s.SchemaProps)
-	x.SwaggerSchemaProps = swaggerSchemaPropsOmitZero(s.SwaggerSchemaProps)
+	x.SchemaProps = s.SchemaProps
+	x.SwaggerSchemaProps = s.SwaggerSchemaProps
 	x.Ref = s.Ref.String()
 	x.Schema = string(s.Schema)
 	return jsonv2.MarshalEncode(enc, &x)

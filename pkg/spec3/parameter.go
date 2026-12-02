@@ -40,13 +40,13 @@ func (p *Parameter) MarshalJSON() ([]byte, error) {
 
 func (p *Parameter) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		Ref            string                 `json:"$ref,omitempty"`
-		ParameterProps parameterPropsOmitZero `json:",embed"`
-		Extensions     spec.Extensions        `json:",embed"`
+		Ref string `json:"$ref,omitempty"`
+		ParameterProps
+		Extensions spec.Extensions `json:",embed"`
 	}
 	x.Ref = p.Refable.Ref.String()
 	x.Extensions = internal.SanitizeExtensions(p.Extensions)
-	x.ParameterProps = parameterPropsOmitZero(p.ParameterProps)
+	x.ParameterProps = p.ParameterProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 
@@ -79,39 +79,23 @@ type ParameterProps struct {
 	// Description holds a brief description of the parameter
 	Description string `json:"description,omitempty"`
 	// Required determines whether this parameter is mandatory
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// Deprecated declares this operation to be deprecated
-	Deprecated bool `json:"deprecated,omitempty"`
+	Deprecated bool `json:"deprecated,omitzero"`
 	// AllowEmptyValue sets the ability to pass empty-valued parameters
-	AllowEmptyValue bool `json:"allowEmptyValue,omitempty"`
+	AllowEmptyValue bool `json:"allowEmptyValue,omitzero"`
 	// Style describes how the parameter value will be serialized depending on the type of the parameter value
 	Style string `json:"style,omitempty"`
 	// Explode when true, parameter values of type array or object generate separate parameters for each value of the array or key-value pair of the map
-	Explode bool `json:"explode,omitempty"`
+	Explode bool `json:"explode,omitzero"`
 	// AllowReserved determines whether the parameter value SHOULD allow reserved characters, as defined by RFC3986
-	AllowReserved bool `json:"allowReserved,omitempty"`
+	AllowReserved bool `json:"allowReserved,omitzero"`
 	// Schema holds the schema defining the type used for the parameter
-	Schema *spec.Schema `json:"schema,omitempty"`
+	Schema *spec.Schema `json:"schema,omitzero"`
 	// Content holds a map containing the representations for the parameter
 	Content map[string]*MediaType `json:"content,omitempty"`
 	// Example of the parameter's potential value
 	Example interface{} `json:"example,omitempty"`
 	// Examples of the parameter's potential value. Each example SHOULD contain a value in the correct format as specified in the parameter encoding
 	Examples map[string]*Example `json:"examples,omitempty"`
-}
-
-type parameterPropsOmitZero struct {
-	Name            string                `json:"name,omitempty"`
-	In              string                `json:"in,omitempty"`
-	Description     string                `json:"description,omitempty"`
-	Required        bool                  `json:"required,omitzero"`
-	Deprecated      bool                  `json:"deprecated,omitzero"`
-	AllowEmptyValue bool                  `json:"allowEmptyValue,omitzero"`
-	Style           string                `json:"style,omitempty"`
-	Explode         bool                  `json:"explode,omitzero"`
-	AllowReserved   bool                  `json:"allowReserved,omitzero"`
-	Schema          *spec.Schema          `json:"schema,omitzero"`
-	Content         map[string]*MediaType `json:"content,omitempty"`
-	Example         interface{}           `json:"example,omitempty"`
-	Examples        map[string]*Example   `json:"examples,omitempty"`
 }

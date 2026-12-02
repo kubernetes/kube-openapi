@@ -47,13 +47,13 @@ func (h Header) MarshalJSON() ([]byte, error) {
 
 func (h Header) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		CommonValidations commonValidationsOmitZero `json:",embed"`
-		SimpleSchema      simpleSchemaOmitZero      `json:",embed"`
-		Extensions        Extensions                `json:",embed"`
+		CommonValidations
+		SimpleSchema
+		Extensions Extensions `json:",embed"`
 		HeaderProps
 	}
-	x.CommonValidations = commonValidationsOmitZero(h.CommonValidations)
-	x.SimpleSchema = simpleSchemaOmitZero(h.SimpleSchema)
+	x.CommonValidations = h.CommonValidations
+	x.SimpleSchema = h.SimpleSchema
 	x.Extensions = internal.SanitizeExtensions(h.Extensions)
 	x.HeaderProps = h.HeaderProps
 	return jsonv2.MarshalEncode(enc, x)

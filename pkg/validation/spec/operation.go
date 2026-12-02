@@ -34,26 +34,9 @@ type OperationProps struct {
 	Schemes      []string               `json:"schemes,omitempty"`
 	Tags         []string               `json:"tags,omitempty"`
 	Summary      string                 `json:"summary,omitempty"`
-	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitempty"`
-	ID           string                 `json:"operationId,omitempty"`
-	Deprecated   bool                   `json:"deprecated,omitempty"`
-	Security     []map[string][]string  `json:"security,omitempty"`
-	Parameters   []Parameter            `json:"parameters,omitempty"`
-	Responses    *Responses             `json:"responses,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type operationPropsOmitZero struct {
-	Description  string                 `json:"description,omitempty"`
-	Consumes     []string               `json:"consumes,omitempty"`
-	Produces     []string               `json:"produces,omitempty"`
-	Schemes      []string               `json:"schemes,omitempty"`
-	Tags         []string               `json:"tags,omitempty"`
-	Summary      string                 `json:"summary,omitempty"`
 	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitzero"`
 	ID           string                 `json:"operationId,omitempty"`
-	Deprecated   bool                   `json:"deprecated,omitempty,omitzero"`
+	Deprecated   bool                   `json:"deprecated,omitzero"`
 	Security     []map[string][]string  `json:"security,omitempty"`
 	Parameters   []Parameter            `json:"parameters,omitempty"`
 	Responses    *Responses             `json:"responses,omitzero"`
@@ -117,11 +100,12 @@ func (o Operation) MarshalJSON() ([]byte, error) {
 }
 
 func (o Operation) MarshalJSONTo(enc *jsontext.Encoder) error {
+	type OperationPropsNoMethods OperationProps
 	var x struct {
-		Extensions     Extensions             `json:",embed"`
-		OperationProps operationPropsOmitZero `json:",embed"`
+		Extensions Extensions `json:",embed"`
+		OperationPropsNoMethods
 	}
 	x.Extensions = internal.SanitizeExtensions(o.Extensions)
-	x.OperationProps = operationPropsOmitZero(o.OperationProps)
+	x.OperationPropsNoMethods = OperationPropsNoMethods(o.OperationProps)
 	return jsonv2.MarshalEncode(enc, x)
 }

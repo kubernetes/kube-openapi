@@ -16,6 +16,7 @@ package spec
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -114,6 +115,42 @@ func TestOperationRoundtrip(t *testing.T) {
 	for _, tcase := range cases {
 		t.Run(tcase.Name, func(t *testing.T) {
 			require.NoError(t, tcase.RoundTripTest(&Operation{}))
+		})
+	}
+}
+
+func TestOperationMarshalParity(t *testing.T) {
+	cases := []struct {
+		name string
+		in   any
+		want string
+	}{
+		{
+			name: "OperationProps/Security nil",
+			in:   OperationProps{},
+			want: `{}`,
+		},
+		{
+			name: "OperationProps/Security empty non-nil",
+			in:   OperationProps{Security: []map[string][]string{}},
+			want: `{"security":[]}`,
+		},
+		{
+			name: "Operation/Security nil",
+			in:   Operation{},
+			want: `{}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			v1Bytes, err := json.Marshal(tc.in)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, string(v1Bytes), "encoding/json v1 mismatch")
+
+			v2Bytes, err := jsonv2.Marshal(tc.in, jsonv2.Deterministic(true))
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, string(v2Bytes), "encoding/json/v2 mismatch")
 		})
 	}
 }

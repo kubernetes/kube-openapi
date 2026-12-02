@@ -24,15 +24,6 @@ import (
 // ResponseProps properties specific to a response
 type ResponseProps struct {
 	Description string                 `json:"description,omitempty"`
-	Schema      *Schema                `json:"schema,omitempty"`
-	Headers     map[string]Header      `json:"headers,omitempty"`
-	Examples    map[string]interface{} `json:"examples,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type responsePropsOmitZero struct {
-	Description string                 `json:"description,omitempty"`
 	Schema      *Schema                `json:"schema,omitzero"`
 	Headers     map[string]Header      `json:"headers,omitempty"`
 	Examples    map[string]interface{} `json:"examples,omitempty"`
@@ -78,13 +69,13 @@ func (r Response) MarshalJSON() ([]byte, error) {
 
 func (r Response) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		Ref           string                `json:"$ref,omitempty"`
-		Extensions    Extensions            `json:",embed"`
-		ResponseProps responsePropsOmitZero `json:",embed"`
+		Ref        string     `json:"$ref,omitempty"`
+		Extensions Extensions `json:",embed"`
+		ResponseProps
 	}
 	x.Ref = r.Refable.Ref.String()
 	x.Extensions = internal.SanitizeExtensions(r.Extensions)
-	x.ResponseProps = responsePropsOmitZero(r.ResponseProps)
+	x.ResponseProps = r.ResponseProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 

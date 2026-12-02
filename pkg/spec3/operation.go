@@ -39,11 +39,11 @@ func (o *Operation) MarshalJSON() ([]byte, error) {
 
 func (o *Operation) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		Extensions     spec.Extensions        `json:",embed"`
-		OperationProps operationPropsOmitZero `json:",embed"`
+		Extensions spec.Extensions `json:",embed"`
+		OperationProps
 	}
 	x.Extensions = internal.SanitizeExtensions(o.Extensions)
-	x.OperationProps = operationPropsOmitZero(o.OperationProps)
+	x.OperationProps = o.OperationProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 
@@ -74,33 +74,19 @@ type OperationProps struct {
 	// Description holds a verbose explanation of the operation behavior
 	Description string `json:"description,omitempty"`
 	// ExternalDocs holds additional external documentation for this operation
-	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitempty"`
+	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitzero"`
 	// OperationId holds a unique string used to identify the operation
 	OperationId string `json:"operationId,omitempty"`
 	// Parameters a list of parameters that are applicable for this operation
 	Parameters []*Parameter `json:"parameters,omitempty"`
 	// RequestBody holds the request body applicable for this operation
-	RequestBody *RequestBody `json:"requestBody,omitempty"`
+	RequestBody *RequestBody `json:"requestBody,omitzero"`
 	// Responses holds the list of possible responses as they are returned from executing this operation
-	Responses *Responses `json:"responses,omitempty"`
+	Responses *Responses `json:"responses,omitzero"`
 	// Deprecated declares this operation to be deprecated
-	Deprecated bool `json:"deprecated,omitempty"`
+	Deprecated bool `json:"deprecated,omitzero"`
 	// SecurityRequirement holds a declaration of which security mechanisms can be used for this operation
 	SecurityRequirement []map[string][]string `json:"security,omitempty"`
 	// Servers contains an alternative server array to service this operation
 	Servers []*Server `json:"servers,omitempty"`
-}
-
-type operationPropsOmitZero struct {
-	Tags                []string               `json:"tags,omitempty"`
-	Summary             string                 `json:"summary,omitempty"`
-	Description         string                 `json:"description,omitempty"`
-	ExternalDocs        *ExternalDocumentation `json:"externalDocs,omitzero"`
-	OperationId         string                 `json:"operationId,omitempty"`
-	Parameters          []*Parameter           `json:"parameters,omitempty"`
-	RequestBody         *RequestBody           `json:"requestBody,omitzero"`
-	Responses           *Responses             `json:"responses,omitzero"`
-	Deprecated          bool                   `json:"deprecated,omitzero"`
-	SecurityRequirement []map[string][]string  `json:"security,omitempty"`
-	Servers             []*Server              `json:"servers,omitempty"`
 }
