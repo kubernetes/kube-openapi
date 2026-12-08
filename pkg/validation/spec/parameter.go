@@ -30,17 +30,6 @@ type ParamProps struct {
 	Description     string  `json:"description,omitempty"`
 	Name            string  `json:"name,omitempty"`
 	In              string  `json:"in,omitempty"`
-	Required        bool    `json:"required,omitempty"`
-	Schema          *Schema `json:"schema,omitempty"`
-	AllowEmptyValue bool    `json:"allowEmptyValue,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type paramPropsOmitZero struct {
-	Description     string  `json:"description,omitempty"`
-	Name            string  `json:"name,omitempty"`
-	In              string  `json:"in,omitempty"`
 	Required        bool    `json:"required,omitzero"`
 	Schema          *Schema `json:"schema,omitzero"`
 	AllowEmptyValue bool    `json:"allowEmptyValue,omitzero"`
@@ -117,16 +106,16 @@ func (p Parameter) MarshalJSON() ([]byte, error) {
 
 func (p Parameter) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		CommonValidations commonValidationsOmitZero `json:",embed"`
-		SimpleSchema      simpleSchemaOmitZero      `json:",embed"`
-		ParamProps        paramPropsOmitZero        `json:",embed"`
-		Ref               string                    `json:"$ref,omitempty"`
-		Extensions        Extensions                `json:",embed"`
+		CommonValidations
+		SimpleSchema
+		ParamProps
+		Ref        string     `json:"$ref,omitempty"`
+		Extensions Extensions `json:",embed"`
 	}
-	x.CommonValidations = commonValidationsOmitZero(p.CommonValidations)
-	x.SimpleSchema = simpleSchemaOmitZero(p.SimpleSchema)
+	x.CommonValidations = p.CommonValidations
+	x.SimpleSchema = p.SimpleSchema
 	x.Extensions = internal.SanitizeExtensions(p.Extensions)
-	x.ParamProps = paramPropsOmitZero(p.ParamProps)
+	x.ParamProps = p.ParamProps
 	x.Ref = p.Refable.Ref.String()
 	return jsonv2.MarshalEncode(enc, x)
 }

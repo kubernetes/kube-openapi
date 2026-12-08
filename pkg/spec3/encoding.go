@@ -36,11 +36,11 @@ func (e *Encoding) MarshalJSON() ([]byte, error) {
 
 func (e *Encoding) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		EncodingProps encodingPropsOmitZero `json:",embed"`
-		Extensions    spec.Extensions       `json:",embed"`
+		EncodingProps
+		Extensions spec.Extensions `json:",embed"`
 	}
 	x.Extensions = internal.SanitizeExtensions(e.Extensions)
-	x.EncodingProps = encodingPropsOmitZero(e.EncodingProps)
+	x.EncodingProps = e.EncodingProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 
@@ -70,15 +70,7 @@ type EncodingProps struct {
 	// Describes how a specific property value will be serialized depending on its type
 	Style string `json:"style,omitempty"`
 	// When this is true, property values of type array or object generate separate parameters for each value of the array, or key-value-pair of the map. For other types of properties this property has no effect
-	Explode bool `json:"explode,omitempty"`
+	Explode bool `json:"explode,omitzero"`
 	// AllowReserved determines whether the parameter value SHOULD allow reserved characters, as defined by RFC3986
-	AllowReserved bool `json:"allowReserved,omitempty"`
-}
-
-type encodingPropsOmitZero struct {
-	ContentType   string             `json:"contentType,omitempty"`
-	Headers       map[string]*Header `json:"headers,omitempty"`
-	Style         string             `json:"style,omitempty"`
-	Explode       bool               `json:"explode,omitzero"`
-	AllowReserved bool               `json:"allowReserved,omitzero"`
+	AllowReserved bool `json:"allowReserved,omitzero"`
 }

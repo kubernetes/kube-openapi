@@ -31,15 +31,15 @@ type OpenAPI struct {
 	// Info provides metadata about the API
 	Info *spec.Info `json:"info"`
 	// Paths holds the available target and operations for the API
-	Paths *Paths `json:"paths,omitempty"`
+	Paths *Paths `json:"paths,omitzero"`
 	// Servers is an array of Server objects which provide connectivity information to a target server
 	Servers []*Server `json:"servers,omitempty"`
 	// Components hold various schemas for the specification
-	Components *Components `json:"components,omitempty"`
+	Components *Components `json:"components,omitzero"`
 	// SecurityRequirement holds a declaration of which security mechanisms can be used across the API
 	SecurityRequirement []map[string][]string `json:"security,omitempty"`
 	// ExternalDocs holds additional external documentation
-	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitempty"`
+	ExternalDocs *ExternalDocumentation `json:"externalDocs,omitzero"`
 }
 
 func (o *OpenAPI) UnmarshalJSON(data []byte) error {
@@ -53,15 +53,6 @@ func (o *OpenAPI) MarshalJSON() ([]byte, error) {
 }
 
 func (o *OpenAPI) MarshalJSONTo(enc *jsontext.Encoder) error {
-	type OpenAPIOmitZero struct {
-		Version             string                 `json:"openapi"`
-		Info                *spec.Info             `json:"info"`
-		Paths               *Paths                 `json:"paths,omitzero"`
-		Servers             []*Server              `json:"servers,omitempty"`
-		Components          *Components            `json:"components,omitzero"`
-		SecurityRequirement []map[string][]string  `json:"security,omitempty"`
-		ExternalDocs        *ExternalDocumentation `json:"externalDocs,omitzero"`
-	}
-	x := (*OpenAPIOmitZero)(o)
-	return jsonv2.MarshalEncode(enc, x)
+	type OpenAPIWithNoFunctions OpenAPI
+	return jsonv2.MarshalEncode(enc, (*OpenAPIWithNoFunctions)(o))
 }

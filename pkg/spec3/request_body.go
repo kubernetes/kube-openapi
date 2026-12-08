@@ -40,13 +40,13 @@ func (r *RequestBody) MarshalJSON() ([]byte, error) {
 
 func (r *RequestBody) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		Ref              string                   `json:"$ref,omitempty"`
-		RequestBodyProps requestBodyPropsOmitZero `json:",embed"`
-		Extensions       spec.Extensions          `json:",embed"`
+		Ref string `json:"$ref,omitempty"`
+		RequestBodyProps
+		Extensions spec.Extensions `json:",embed"`
 	}
 	x.Ref = r.Refable.Ref.String()
 	x.Extensions = internal.SanitizeExtensions(r.Extensions)
-	x.RequestBodyProps = requestBodyPropsOmitZero(r.RequestBodyProps)
+	x.RequestBodyProps = r.RequestBodyProps
 	return jsonv2.MarshalEncode(enc, x)
 }
 
@@ -61,13 +61,7 @@ type RequestBodyProps struct {
 	// Content is the content of the request body. The key is a media type or media type range and the value describes it
 	Content map[string]*MediaType `json:"content,omitempty"`
 	// Required determines if the request body is required in the request
-	Required bool `json:"required,omitempty"`
-}
-
-type requestBodyPropsOmitZero struct {
-	Description string                `json:"description,omitempty"`
-	Content     map[string]*MediaType `json:"content,omitempty"`
-	Required    bool                  `json:"required,omitzero"`
+	Required bool `json:"required,omitzero"`
 }
 
 func (r *RequestBody) UnmarshalJSONFrom(dec *jsontext.Decoder) error {

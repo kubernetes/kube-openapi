@@ -28,18 +28,6 @@ const (
 // SimpleSchema describe swagger simple schemas for parameters and headers
 type SimpleSchema struct {
 	Type             string      `json:"type,omitempty"`
-	Nullable         bool        `json:"nullable,omitempty"`
-	Format           string      `json:"format,omitempty"`
-	Items            *Items      `json:"items,omitempty"`
-	CollectionFormat string      `json:"collectionFormat,omitempty"`
-	Default          interface{} `json:"default,omitempty"`
-	Example          interface{} `json:"example,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type simpleSchemaOmitZero struct {
-	Type             string      `json:"type,omitempty"`
 	Nullable         bool        `json:"nullable,omitzero"`
 	Format           string      `json:"format,omitempty"`
 	Items            *Items      `json:"items,omitzero"`
@@ -50,23 +38,6 @@ type simpleSchemaOmitZero struct {
 
 // CommonValidations describe common JSON-schema validations
 type CommonValidations struct {
-	Maximum          *float64      `json:"maximum,omitempty"`
-	ExclusiveMaximum bool          `json:"exclusiveMaximum,omitempty"`
-	Minimum          *float64      `json:"minimum,omitempty"`
-	ExclusiveMinimum bool          `json:"exclusiveMinimum,omitempty"`
-	MaxLength        *int64        `json:"maxLength,omitempty"`
-	MinLength        *int64        `json:"minLength,omitempty"`
-	Pattern          string        `json:"pattern,omitempty"`
-	MaxItems         *int64        `json:"maxItems,omitempty"`
-	MinItems         *int64        `json:"minItems,omitempty"`
-	UniqueItems      bool          `json:"uniqueItems,omitempty"`
-	MultipleOf       *float64      `json:"multipleOf,omitempty"`
-	Enum             []interface{} `json:"enum,omitempty"`
-}
-
-// Marshaling structure only, always edit along with corresponding
-// struct (or compilation will fail).
-type commonValidationsOmitZero struct {
 	Maximum          *float64      `json:"maximum,omitempty"`
 	ExclusiveMaximum bool          `json:"exclusiveMaximum,omitzero"`
 	Minimum          *float64      `json:"minimum,omitempty"`
@@ -123,13 +94,13 @@ func (i Items) MarshalJSON() ([]byte, error) {
 
 func (i Items) MarshalJSONTo(enc *jsontext.Encoder) error {
 	var x struct {
-		CommonValidations commonValidationsOmitZero `json:",embed"`
-		SimpleSchema      simpleSchemaOmitZero      `json:",embed"`
-		Ref               string                    `json:"$ref,omitempty"`
-		Extensions        Extensions                `json:",embed"`
+		CommonValidations
+		SimpleSchema
+		Ref        string     `json:"$ref,omitempty"`
+		Extensions Extensions `json:",embed"`
 	}
-	x.CommonValidations = commonValidationsOmitZero(i.CommonValidations)
-	x.SimpleSchema = simpleSchemaOmitZero(i.SimpleSchema)
+	x.CommonValidations = i.CommonValidations
+	x.SimpleSchema = i.SimpleSchema
 	x.Ref = i.Refable.Ref.String()
 	x.Extensions = internal.SanitizeExtensions(i.Extensions)
 	return jsonv2.MarshalEncode(enc, x)
