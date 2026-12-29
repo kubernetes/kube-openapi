@@ -933,7 +933,7 @@ func (k *Parameter) FromGnostic(g *openapi_v2.Parameter) (ok bool, err error) {
 
 		return ok, nil
 	case *openapi_v2.Parameter_NonBodyParameter:
-		switch nb := g.GetNonBodyParameter().Oneof.(type) {
+		switch nb := g.GetNonBodyParameter().GetOneof().(type) {
 		case *openapi_v2.NonBodyParameter_HeaderParameterSubSchema:
 			if nok, err := k.ParamProps.FromGnostic(nb.HeaderParameterSubSchema); err != nil {
 				return false, err
