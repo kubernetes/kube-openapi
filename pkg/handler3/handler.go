@@ -30,7 +30,6 @@ import (
 	"time"
 
 	openapi_v3 "github.com/google/gnostic-models/openapiv3"
-	"github.com/google/uuid"
 	"github.com/munnerz/goautoneg"
 	"google.golang.org/protobuf/proto"
 
@@ -75,22 +74,25 @@ type timedSpec struct {
 // This type is protected by the lock on OpenAPIService.
 type openAPIV3Group struct {
 	specCache cached.LastSuccess[*spec3.OpenAPI]
+	// specJSON serializes specCache. It is the JSON source for groups whose
+	// spec is given lazily.
+	specJSON cached.Value[timedSpec]
+	// json holds the JSON source: specJSON, or the bytes of a static spec.
+	json      cached.Atomic[timedSpec]
 	pbCache   cached.Value[timedSpec]
 	jsonCache cached.Value[timedSpec]
 }
 
 func newOpenAPIV3Group() *openAPIV3Group {
 	o := &openAPIV3Group{}
-	o.jsonCache = cached.Transform[*spec3.OpenAPI](func(spec *spec3.OpenAPI, etag string, err error) (timedSpec, string, error) {
+	o.specJSON = cached.Transform[*spec3.OpenAPI](func(spec *spec3.OpenAPI, etag string, err error) (timedSpec, string, error) {
 		if err != nil {
 			return timedSpec{}, "", err
 		}
-		json, err := json.Marshal(spec)
-		if err != nil {
-			return timedSpec{}, "", err
-		}
-		return timedSpec{spec: json, lastModified: time.Now()}, computeETag(json), nil
+		return marshalSpec(spec)
 	}, &o.specCache)
+	o.json.Store(o.specJSON)
+	o.jsonCache = &o.json
 	o.pbCache = cached.Transform(func(ts timedSpec, etag string, err error) (timedSpec, string, error) {
 		if err != nil {
 			return timedSpec{}, "", err
@@ -104,8 +106,24 @@ func newOpenAPIV3Group() *openAPIV3Group {
 	return o
 }
 
+func marshalSpec(spec *spec3.OpenAPI) (timedSpec, string, error) {
+	json, err := json.Marshal(spec)
+	if err != nil {
+		return timedSpec{}, "", err
+	}
+	return timedSpec{spec: json, lastModified: time.Now()}, computeETag(json), nil
+}
+
 func (o *openAPIV3Group) UpdateSpec(openapi cached.Value[*spec3.OpenAPI]) {
 	o.specCache.Store(openapi)
+	o.json.Store(o.specJSON)
+}
+
+// updateJSON makes the group serve an already serialized spec. The parsed
+// spec it came from is not kept.
+func (o *openAPIV3Group) updateJSON(serialized cached.Value[timedSpec]) {
+	o.specCache.Store(cached.Static[*spec3.OpenAPI](nil, ""))
+	o.json.Store(serialized)
 }
 
 // OpenAPIService is the service responsible for serving OpenAPI spec. It has
@@ -196,8 +214,26 @@ func (o *OpenAPIService) UpdateGroupVersionLazy(group string, openapi cached.Val
 	o.v3Schema[group].UpdateSpec(openapi)
 }
 
+// UpdateGroupVersion adds or updates a group with a spec that does not change
+// afterwards. The spec is serialized right away and only the serialized form
+// is kept: every group's JSON is needed as soon as discovery is served, and
+// keeping the parsed spec as well would keep the same document twice.
 func (o *OpenAPIService) UpdateGroupVersion(group string, openapi *spec3.OpenAPI) {
-	o.UpdateGroupVersionLazy(group, cached.Static(openapi, uuid.New().String()))
+	var serialized cached.Value[timedSpec]
+	if ts, etag, err := marshalSpec(openapi); err != nil {
+		serialized = cached.Result[timedSpec]{Err: err}
+	} else {
+		serialized = cached.Static(ts, etag)
+	}
+
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	if _, ok := o.v3Schema[group]; !ok {
+		o.v3Schema[group] = newOpenAPIV3Group()
+		// Since there is a new item, we need to re-build the cache map.
+		o.discoveryCache.Store(o.buildDiscoveryCacheLocked())
+	}
+	o.v3Schema[group].updateJSON(serialized)
 }
 
 func (o *OpenAPIService) DeleteGroupVersion(group string) {
